@@ -1,0 +1,27 @@
+1. Remove-Item -Force -ErrorAction SilentlyContinue data/noisy_input.*, data/mcu_output.*, data/reference_output.*, data/clean_target.*, data/timing.json, results/actual_mcu_waveform_and_spectrum.png, results/mcu_output.wav
+
+2. python host/audio_preprocessor.py --mode external --input-wav data/input.wav --rate 48000 --channels 2
+
+3. 
+python host/fir_oracle_reference.py --rate 48000 --channels 2
+python -c "import numpy as np, scipy.io.wavfile as wf; pcm = np.fromfile('data/reference_output.pcm', dtype='<i2').reshape(-1, 2); wf.write('data/reference_output.wav', 48000, pcm)"
+
+4. python host/stream_runner.py --port COM13 --baud 460800 --block-frames 64 --channels 2
+
+5. Get-Item data/noisy_input.pcm, data/reference_output.pcm, data/mcu_output.pcm | Select-Object Name, Length
+
+6. python host/audio_evaluator.py --rate 48000 --channels 2
+
+7.
+python host/generate_benchmarks.py `
+  --clean data/reference_output.wav `
+  --noisy data/noisy_input.wav `
+  --output results/mcu_output.wav `
+  --timing-json data/timing.json `
+  --rate 48000 `
+  --channels 2 `
+  --channel 0 `
+  --baud 460800 `
+  --block-frames 64 `
+  --window W1 `
+  --tag "RA6E2 · 460800-64F"
